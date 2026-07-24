@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FOCUS LAB · Classroom Focus Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ink: #07151c;
+      --panel: #0d222c;
+      --panel-2: #12303c;
+      --line: rgba(150, 210, 200, 0.14);
+      --text: #e8f4f1;
+      --muted: #8fb0ab;
+      --teal: #2ec4b6;
+      --teal-dim: rgba(46, 196, 182, 0.16);
+      --amber: #f0a202;
+      --coral: #ef5d60;
+      --mint: #7bd389;
+      --sand: #d9c7a3;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Manrope", sans-serif;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(46, 196, 182, 0.18), transparent 55%),
+        radial-gradient(900px 500px at 95% 0%, rgba(240, 162, 2, 0.12), transparent 50%),
+        linear-gradient(165deg, #061018 0%, #0a1c24 45%, #0c242d 100%);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(46, 196, 182, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(46, 196, 182, 0.035) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+      opacity: 0.7;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 22px 48px;
+    }
+
+    /* —— Header —— */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 22px;
+      animation: rise 0.7s ease both;
+    }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    .brand {
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      letter-spacing: -0.04em;
+      line-height: 0.95;
+      margin: 0 0 10px;
+    }
+    .brand span {
+      color: var(--teal);
+      display: inline-block;
+      animation: brandPulse 3.2s ease-in-out infinite;
+    }
+    .tagline {
+      margin: 0;
+      max-width: 36rem;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.55;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(13, 34, 44, 0.72);
+      font-size: 0.78rem;
+      color: var(--sand);
+      backdrop-filter: blur(8px);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.on { background: var(--mint); box-shadow: 0 0 0 4px rgba(123, 211, 137, 0.18); }
+    .dot.warn { background: var(--amber); }
+    .dot.off { background: var(--coral); }
+
+    .hero-side {
+      background: linear-gradient(160deg, rgba(46, 196, 182, 0.12), rgba(13, 34, 44, 0.9));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow);
+      animation: rise 0.85s ease both;
+    }
+    .hero-side h2 {
+      font-family: "Syne", sans-serif;
+      font-size: 0.95rem;
+      margin: 0 0 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+    .kv { display: grid; gap: 8px; font-size: 0.86rem; }
+    .kv div {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding-bottom: 8px; border-bottom: 1px dashed var(--line);
+    }
+    .kv div:last-child { border-bottom: 0; padding-bottom: 0; }
+    .kv b { color: var(--text); font-weight: 600; }
+    .kv span { color: var(--muted); text-align: right; word-break: break-all; }
+
+    /* —— Layout —— */
+    .grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: rgba(13, 34, 44, 0.88);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      animation: rise 0.9s ease both;
+    }
+    .panel h3 {
+      margin: 0 0 12px;
+      font-family: "Syne", sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .hint { color: var(--muted); font-size: 0.82rem; margin: -4px 0 14px; line-height: 1.45; }
+
+    label.field {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+    input, select, button {
+      font: inherit;
+    }
+    input, select {
+      width: 100%;
+      background: var(--ink);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus {
+      border-color: rgba(46, 196, 182, 0.55);
+      box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.12);
+    }
+    .stack { display: grid; gap: 12px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      transition: transform 0.15s ease, filter 0.15s ease, background 0.15s;
+    }
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-primary { background: linear-gradient(135deg, #2ec4b6, #1a9e93); color: #04201d; }
+    .btn-stop { background: rgba(239, 93, 96, 0.18); color: #ffb4b6; border: 1px solid rgba(239, 93, 96, 0.35); }
+    .btn-ghost { background: rgba(255,255,255,0.04); color: var(--text); border: 1px solid var(--line); }
+    .btn-amber { background: rgba(240, 162, 2, 0.16); color: #ffd27a; border: 1px solid rgba(240, 162, 2, 0.35); }
+
+    .samples {
+      display: grid;
+      gap: 6px;
+      max-height: 180px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+    .sample {
+      text-align: left;
+      background: rgba(7, 21, 28, 0.7);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.82rem;
+      padding: 9px 10px;
+    }
+    .sample.active, .sample:hover {
+      color: var(--text);
+      border-color: rgba(46, 196, 182, 0.45);
+      background: var(--teal-dim);
+    }
+
+    /* —— Metrics —— */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric {
+      background: linear-gradient(180deg, rgba(18, 48, 60, 0.95), rgba(13, 34, 44, 0.95));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 14px 12px;
+      min-height: 88px;
+      position: relative;
+      overflow: hidden;
+    }
+    .metric::after {
+      content: "";
+      position: absolute;
+      right: -20px; top: -20px;
+      width: 70px; height: 70px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(46,196,182,0.18), transparent 70%);
+    }
+    .metric .label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .metric .value {
+      font-family: "Syne", sans-serif;
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .metric .sub { margin-top: 6px; font-size: 0.75rem; color: var(--sand); }
+
+    .charts {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 860px) {
+      .charts { grid-template-columns: 1fr; }
+    }
+    .chart-box {
+      background: rgba(7, 21, 28, 0.55);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .chart-box h4 {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 860px) {
+      .split { grid-template-columns: 1fr; }
+    }
+    .list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      max-height: 180px;
+      overflow: auto;
+    }
+    .list li {
+      background: rgba(7, 21, 28, 0.55);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+    .muted { color: var(--muted); }
+
+    .privacy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .privacy-item {
+      background: rgba(7, 21, 28, 0.55);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .privacy-item .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .privacy-item .v { margin-top: 4px; font-weight: 700; color: var(--mint); font-size: 0.92rem; }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: 0.25s ease;
+      z-index: 20;
+      max-width: 320px;
+      font-size: 0.88rem;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .live-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(46, 196, 182, 0.08);
+      border: 1px solid rgba(46, 196, 182, 0.2);
+    }
+    .live-bar .pulse {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--mint);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    .live-bar.idle .pulse {
+      background: var(--muted);
+      animation: none;
+    }
+
+    .preview-wrap {
+      position: relative;
+      margin-bottom: 14px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #040c10;
+      box-shadow: var(--shadow);
+      min-height: 280px;
+      animation: rise 0.8s ease both;
+    }
+    .preview-wrap img {
+      display: block;
+      width: 100%;
+      max-height: 480px;
+      object-fit: contain;
+      background: #040c10;
+      min-height: 280px;
+    }
+    .preview-badge {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(7, 21, 28, 0.78);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      font-size: 0.78rem;
+      color: var(--sand);
+    }
+    .preview-badge .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+    }
+    .preview-badge.hot .live-dot {
+      background: var(--mint);
+      box-shadow: 0 0 0 4px rgba(123, 211, 137, 0.2);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    .preview-legend {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .preview-legend span {
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(7, 21, 28, 0.8);
+      border: 1px solid var(--line);
+    }
+    .lg-eng { color: #7bd389; }
+    .lg-neu { color: #f0a202; }
+    .lg-dis { color: #ef5d60; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(7, 21, 28, 0.55);
+      font-size: 0.86rem;
+    }
+    .toggle-row input { width: auto; accent-color: var(--teal); }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+    @keyframes brandPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div>
+        <h1 class="brand">FOCUS <span>LAB</span></h1>
+        <p class="tagline">
+          Competition console for classroom-level engagement — privacy by design,
+          model-backed predictions, aggregate metrics only.
+        </p>
+        <div class="meta-row">
+          <div class="chip"><span class="dot" id="run-dot"></span> <span id="run-label">Idle</span></div>
+          <div class="chip"><span class="dot" id="model-dot"></span> <span id="model-label">Checking model…</span></div>
+          <div class="chip" id="version-chip">v—</div>
+          <div class="chip">No face recognition · No identity storage</div>
+        </div>
+      </div>
+      <aside class="hero-side">
+        <h2>System</h2>
+        <div class="kv">
+          <div><span>Project</span><b id="sys-project">—</b></div>
+          <div><span>Code name</span><b id="sys-code">—</b></div>
+          <div><span>Classifier</span><b id="sys-clf">—</b></div>
+          <div><span>Source</span><b id="sys-source">—</b></div>
+        </div>
+      </aside>
+    </header>
+
+    <div class="grid">
+      <aside class="panel" style="align-self:start">
+        <h3>Test controls</h3>
+        <p class="hint">Start webcam, RTSP, or a DAiSEE sample to exercise the trained model.</p>
+
+        <div class="stack">
+          <div>
+            <label class="field" for="src">Source</label>
+            <input id="src" placeholder="0 · rtsp://… · /path/video.avi" value="0" />
+          </div>
+          <div>
+            <label class="field" for="maxf">Max frames (0 = unlimited)</label>
+            <input id="maxf" type="number" min="0" value="0" />
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-primary" id="btn-start" onclick="startRun()">Start file/cam</button>
+            <button class="btn-stop" id="btn-stop" onclick="stopRun()">Stop</button>
+          </div>
+          <button class="btn-primary" id="btn-browser" style="width:100%" onclick="startBrowserCam()">
+            Start browser webcam
+          </button>
+          <div class="btn-row">
+            <button class="btn-ghost" onclick="resetRun()">Reset</button>
+            <button class="btn-amber" onclick="exportReport()">Export JSON</button>
+          </div>
+
+          <label class="toggle-row">
+            <span>Blur faces in preview</span>
+            <input type="checkbox" id="blur" onchange="setBlur(this.checked)" />
+          </label>
+
+          <div class="hint" id="cam-hint" style="margin:0">Checking local cameras…</div>
+
+          <div>
+            <label class="field">DAiSEE quick samples</label>
+            <div class="samples" id="samples">
+              <div class="muted" style="padding:8px">Loading samples…</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section>
+        <div class="live-bar idle" id="live-bar">
+          <span class="pulse"></span>
+          <strong id="live-title">Waiting for session</strong>
+          <span class="muted" id="live-detail">Use «Start browser webcam» for reliable camera access.</span>
+        </div>
+
+        <div class="preview-wrap" id="preview-wrap">
+          <div class="preview-badge" id="preview-badge">
+            <span class="live-dot"></span>
+            <span id="preview-label">Preview idle</span>
+          </div>
+          <video id="local-video" playsinline autoplay muted style="display:none;width:100%;max-height:480px;object-fit:contain;background:#040c10;min-height:280px"></video>
+          <canvas id="capture" style="display:none"></canvas>
+          <img id="preview" src="/api/preview/stream" alt="Live classroom preview" />
+          <div class="preview-legend">
+            <span class="lg-eng">Engaged</span>
+            <span class="lg-neu">Neutral</span>
+            <span class="lg-dis">Distracted</span>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="label">Avg engagement</div>
+            <div class="value" id="m-avg">—</div>
+            <div class="sub" id="m-avg-sub">lesson summary</div>
+          </div>
+          <div class="metric">
+            <div class="label">People (live)</div>
+            <div class="value" id="m-people">—</div>
+            <div class="sub" id="m-people-sub">session tracks</div>
+          </div>
+          <div class="metric">
+            <div class="label">Engaged / Distracted</div>
+            <div class="value" id="m-ed" style="font-size:1.25rem">—</div>
+            <div class="sub" id="m-ed-sub">live counts</div>
+          </div>
+          <div class="metric">
+            <div class="label">Duration</div>
+            <div class="value" id="m-dur">—</div>
+            <div class="sub" id="m-frames">0 frames</div>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="chart-box">
+            <h4>Engagement over time</h4>
+            <canvas id="eng" height="120"></canvas>
+          </div>
+          <div class="chart-box">
+            <h4>State distribution</h4>
+            <canvas id="dist" height="120"></canvas>
+          </div>
+        </div>
+
+        <div class="split" style="margin-bottom:14px">
+          <div class="panel" style="animation-delay:.05s">
+            <h3>Insights</h3>
+            <ul class="list" id="insights"><li class="muted">No data yet.</li></ul>
+          </div>
+          <div class="panel" style="animation-delay:.1s">
+            <h3>Change points</h3>
+            <ul class="list" id="cps"><li class="muted">None.</li></ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Privacy audit</h3>
+          <p class="hint">Competition-ready guarantees: frames zeroed after feature extraction; only classroom aggregates persist.</p>
+          <div class="privacy-grid" id="privacy">
+            <div class="privacy-item"><div class="k">Frames processed</div><div class="v">—</div></div>
+            <div class="privacy-item"><div class="k">Frames zeroed</div><div class="v">—</div></div>
+            <div class="privacy-item"><div class="k">Raw storage</div><div class="v">—</div></div>
+            <div class="privacy-item"><div class="k">Identity storage</div><div class="v">none</div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let engChart = null;
+    let distChart = null;
+    let pollTimer = null;
+    let selectedSample = null;
+    let browserStream = null;
+    let browserLoop = null;
+    let browserBusy = false;
+
+    const chartDefaults = {
+      color: "#8fb0ab",
+      borderColor: "rgba(150,210,200,0.14)",
+    };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    async function api(path, opts) {
+      const res = await fetch(path, opts);
+      if (!res.ok) throw new Error(await res.text());
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/json")) return res.json();
+      return res;
+    }
+
+    function setPreviewMode(mode) {
+      const vid = document.getElementById("local-video");
+      const img = document.getElementById("preview");
+      if (mode === "browser") {
+        vid.style.display = "block";
+        img.style.display = "none";
+      } else {
+        vid.style.display = "none";
+        img.style.display = "block";
+      }
+    }
+
+    async function stopBrowserCam() {
+      if (browserLoop) {
+        clearInterval(browserLoop);
+        browserLoop = null;
+      }
+      if (browserStream) {
+        browserStream.getTracks().forEach((t) => t.stop());
+        browserStream = null;
+      }
+      const vid = document.getElementById("local-video");
+      vid.srcObject = null;
+      setPreviewMode("server");
+    }
+
+    async function startBrowserCam() {
+      try {
+        await stopBrowserCam();
+        const blur_faces = document.getElementById("blur").checked;
+        const res = await api("/api/browser/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ blur_faces }),
+        });
+        if (!res.started) {
+          toast(res.reason || "Could not start browser session");
+          return;
+        }
+
+        browserStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        const vid = document.getElementById("local-video");
+        vid.srcObject = browserStream;
+        await vid.play();
+        setPreviewMode("browser");
+
+        const canvas = document.getElementById("capture");
+        browserLoop = setInterval(async () => {
+          if (browserBusy || !vid.videoWidth) return;
+          browserBusy = true;
+          try {
+            canvas.width = vid.videoWidth;
+            canvas.height = vid.videoHeight;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(vid, 0, 0);
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.7));
+            if (!blob) return;
+            const fd = new FormData();
+            fd.append("file", blob, "frame.jpg");
+            const r = await fetch("/api/browser/frame", { method: "POST", body: fd });
+            const j = await r.json();
+            if (!j.ok && j.error) {
+              toast(j.error);
+              return;
+            }
+            // Show server-annotated frame (boxes) while keeping capture from local camera.
+            const img = document.getElementById("preview");
+            img.src = "/api/preview/frame.jpg?t=" + Date.now();
+            img.style.display = "block";
+            vid.style.display = "none";
+          } catch (e) {
+            console.error(e);
+          } finally {
+            browserBusy = false;
+          }
+        }, 350);
+
+        toast("Browser webcam started — allow camera if prompted");
+        refresh();
+      } catch (e) {
+        console.error(e);
+        toast("Camera permission denied or unavailable");
+        await api("/api/stream/stop", { method: "POST" }).catch(() => {});
+        await stopBrowserCam();
+      }
+    }
+
+    function setStatusUI(st) {
+      const running = !!st.running;
+      const runDot = document.getElementById("run-dot");
+      const modelDot = document.getElementById("model-dot");
+      runDot.className = "dot " + (running ? "on" : (st.error ? "off" : "off"));
+      document.getElementById("run-label").textContent = running
+        ? `Live · ${st.mode || "stream"}`
+        : (st.error ? "Error" : "Idle");
+
+      if (st.error) {
+        document.getElementById("live-detail").textContent = st.error;
+      }
+
+      modelDot.className = "dot " + (st.uses_model ? "on" : "warn");
+      document.getElementById("model-label").textContent = st.uses_model
+        ? "Trained model active"
+        : (st.model_exists ? "Model on disk · waiting pipeline" : "Heuristic fallback");
+
+      document.getElementById("version-chip").textContent = "v" + (st.version || "—");
+      document.getElementById("sys-project").textContent = st.project || "—";
+      document.getElementById("sys-code").textContent = st.code_name || "—";
+      document.getElementById("sys-clf").textContent = st.uses_model ? "GradientBoosting" : "Heuristic";
+      document.getElementById("sys-source").textContent = st.source || "—";
+
+      const bar = document.getElementById("live-bar");
+      bar.classList.toggle("idle", !running);
+      document.getElementById("live-title").textContent = running ? "Session running" : "Waiting for session";
+      const live = st.live || {};
+      if (!st.error) {
+        document.getElementById("live-detail").textContent = running
+          ? `frames=${st.frames_seen || 0} · elapsed=${st.elapsed_sec ?? 0}s · people=${live.n_people ?? 0}`
+          : "Use «Start browser webcam» for reliable camera access.";
+      }
+
+      document.getElementById("m-people").textContent = live.n_people ?? "—";
+      document.getElementById("m-people-sub").textContent = running ? "detected now" : "session tracks";
+      if (live.n_people != null) {
+        document.getElementById("m-ed").textContent = `${live.engaged ?? 0} / ${live.distracted ?? 0}`;
+        document.getElementById("m-ed-sub").textContent = `neutral ${live.neutral ?? 0}`;
+      }
+      document.getElementById("m-frames").textContent = `${st.frames_seen || 0} frames`;
+      if (st.elapsed_sec != null) {
+        document.getElementById("m-dur").textContent = `${st.elapsed_sec}s`;
+      }
+
+      document.getElementById("btn-start").disabled = running;
+      document.getElementById("btn-browser").disabled = running;
+      document.getElementById("btn-stop").disabled = !running;
+
+      const badge = document.getElementById("preview-badge");
+      badge.classList.toggle("hot", running);
+      document.getElementById("preview-label").textContent = running
+        ? `Live · ${st.mode} · ${st.frames_seen || 0} frames`
+        : "Preview idle · start to connect";
+    }
+
+    function renderReport(j) {
+      const s = j.summary || {};
+      if (s.avg_engagement != null) {
+        document.getElementById("m-avg").textContent = Number(s.avg_engagement).toFixed(2);
+        document.getElementById("m-avg-sub").textContent =
+          `peak ${s.peak_engagement ?? "—"} · low ${s.lowest_engagement ?? "—"}`;
+      }
+      if (s.duration_sec != null && s.duration_sec > 0) {
+        document.getElementById("m-dur").textContent = `${s.duration_sec}s`;
+      }
+
+      const series = j.series || [];
+      const labels = series.map((x, i) => (x.timestamp != null ? Math.round(x.timestamp) + "s" : String(i)));
+
+      if (engChart) engChart.destroy();
+      engChart = new Chart(document.getElementById("eng"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Mean engagement",
+              data: series.map((x) => x.mean_engagement),
+              borderColor: "#2ec4b6",
+              backgroundColor: "rgba(46,196,182,0.12)",
+              fill: true,
+              tension: 0.35,
+              pointRadius: 0,
+              borderWidth: 2.5,
+            },
+            {
+              label: "Engaged %",
+              data: series.map((x) => (x.engaged_pct || 0) / 100),
+              borderColor: "#7bd389",
+              borderDash: [5, 4],
+              tension: 0.3,
+              pointRadius: 0,
+              borderWidth: 1.5,
+            },
+            {
+              label: "Distracted %",
+              data: series.map((x) => (x.distracted_pct || 0) / 100),
+              borderColor: "#ef5d60",
+              borderDash: [5, 4],
+              tension: 0.3,
+              pointRadius: 0,
+              borderWidth: 1.5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: chartDefaults.color, boxWidth: 12 } } },
+          scales: {
+            x: { ticks: { color: chartDefaults.color, maxTicksLimit: 8 }, grid: { color: chartDefaults.borderColor } },
+            y: { min: 0, max: 1, ticks: { color: chartDefaults.color }, grid: { color: chartDefaults.borderColor } },
+          },
+        },
+      });
+
+      const d = s.state_distribution || {};
+      if (distChart) distChart.destroy();
+      distChart = new Chart(document.getElementById("dist"), {
+        type: "doughnut",
+        data: {
+          labels: ["Engaged", "Neutral", "Distracted"],
+          datasets: [{
+            data: [d.engaged || 0, d.neutral || 0, d.distracted || 0],
+            backgroundColor: ["#7bd389", "#f0a202", "#ef5d60"],
+            borderWidth: 0,
+          }],
+        },
+        options: {
+          plugins: { legend: { position: "bottom", labels: { color: chartDefaults.color } } },
+          cutout: "62%",
+        },
+      });
+
+      const ul = document.getElementById("insights");
+      ul.innerHTML = (j.insights && j.insights.length)
+        ? j.insights.map((i) => `<li>${escapeHtml(i)}</li>`).join("")
+        : '<li class="muted">No notable shifts yet.</li>';
+
+      const cp = document.getElementById("cps");
+      cp.innerHTML = (j.change_points && j.change_points.length)
+        ? j.change_points.map((c) =>
+            `<li>${escapeHtml(String(c.timestamp))}s — ${escapeHtml(String(c.direction))} (${escapeHtml(String(c.delta))})</li>`
+          ).join("")
+        : '<li class="muted">None.</li>';
+
+      const p = j.privacy || {};
+      document.getElementById("privacy").innerHTML = `
+        <div class="privacy-item"><div class="k">Frames processed</div><div class="v">${p.frames_processed ?? "—"}</div></div>
+        <div class="privacy-item"><div class="k">Frames zeroed</div><div class="v">${p.frames_zeroed ?? "—"}</div></div>
+        <div class="privacy-item"><div class="k">Raw storage</div><div class="v">${p.store_raw_frames ? "ON" : "OFF"}</div></div>
+        <div class="privacy-item"><div class="k">Identity storage</div><div class="v">${escapeHtml(p.identity_storage || "none")}</div></div>
+      `;
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    async function refresh() {
+      try {
+        const [st, report] = await Promise.all([
+          api("/api/status"),
+          api("/api/report"),
+        ]);
+        setStatusUI(st);
+        renderReport(report);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function startRun() {
+      const source = document.getElementById("src").value.trim() || "0";
+      const max_frames = Number(document.getElementById("maxf").value || 0);
+      const blur_faces = document.getElementById("blur").checked;
+      try {
+        const res = await api("/api/stream/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source, max_frames, blur_faces }),
+        });
+        if (!res.started) {
+          toast(res.reason === "already_running" ? "Already running — stop first." : "Could not start.");
+          return;
+        }
+        await stopBrowserCam();
+        setPreviewMode("server");
+        // Nudge MJPEG <img> to reconnect cleanly on some browsers.
+        const img = document.getElementById("preview");
+        img.src = "/api/preview/stream?t=" + Date.now();
+        toast("Session started · watch the live preview");
+        refresh();
+      } catch (e) {
+        toast("Start failed — if source is 0, use Browser webcam instead");
+      }
+    }
+
+    async function setBlur(on) {
+      try {
+        await api("/api/preview/options", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ blur_faces: !!on }),
+        });
+        toast(on ? "Face blur ON" : "Face blur OFF");
+      } catch (e) {
+        toast("Could not update preview options");
+      }
+    }
+
+    async function stopRun() {
+      await stopBrowserCam();
+      await api("/api/stream/stop", { method: "POST" });
+      toast("Session stopped");
+      setTimeout(refresh, 400);
+    }
+
+    async function resetRun() {
+      await stopBrowserCam();
+      await api("/api/session/reset", { method: "POST" });
+      toast("Session reset");
+      refresh();
+    }
+
+    async function exportReport() {
+      const report = await api("/api/report");
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "focus_report.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast("Report exported");
+    }
+
+    async function loadSamples() {
+      const box = document.getElementById("samples");
+      try {
+        const data = await api("/api/samples?limit=10");
+        const samples = data.samples || [];
+        if (!samples.length) {
+          box.innerHTML = '<div class="muted" style="padding:8px">No DAiSEE Test clips found.</div>';
+          return;
+        }
+        box.innerHTML = samples.map((s, i) =>
+          `<button class="sample" data-i="${i}" title="${escapeHtml(s.path)}">${escapeHtml(s.label)}</button>`
+        ).join("");
+        box.querySelectorAll(".sample").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            box.querySelectorAll(".sample").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            const s = samples[Number(btn.dataset.i)];
+            selectedSample = s;
+            document.getElementById("src").value = s.path;
+            setPreviewMode("server");
+            toast("Sample selected · " + s.label);
+          });
+        });
+      } catch (e) {
+        box.innerHTML = '<div class="muted" style="padding:8px">Could not load samples.</div>';
+      }
+    }
+
+    async function loadCameras() {
+      const el = document.getElementById("cam-hint");
+      try {
+        const data = await api("/api/cameras");
+        if (!data.count) {
+          el.textContent = "OpenCV camera not found → use «Start browser webcam».";
+          el.style.color = "#f0a202";
+        } else {
+          el.textContent = `OpenCV cameras: ${data.cameras.map((c) => c.index).join(", ")}`;
+          el.style.color = "";
+        }
+      } catch (e) {
+        el.textContent = "Could not probe cameras — prefer browser webcam.";
+      }
+    }
+
+    loadSamples();
+    loadCameras();
+    refresh();
+    pollTimer = setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
