@@ -21,3 +21,35 @@ Classroom Focus Detector is an AI system that analyzes classroom activities anon
 ✅ Phone usage detection  
 
 ## 🧠 AI Pipeline
+
+
+## 🛠 Technologies
+
+- Python
+- PyTorch
+- OpenCV
+- YOLO
+- MediaPipe
+- FastAPI
+- Transformer Models
+
+## 📂 Project Structure
+
+
+## 📸 Demo
+
+(Add screenshots here)
+
+## 🏆 Competition
+
+Developed for INNOVERSE AI Challenge 9
+
+---
+
+## 👨‍💻 Developer
+
+Parsa Mirzaheidari
+AI & Machine Learning Developer
+<p align="center">
+<img src="assets/logo.png" width="200">
+</p>
