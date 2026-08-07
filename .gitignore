@@ -19,7 +19,7 @@ models/weights/*
 models/checkpoints/*
 !**/.gitkeep
 
-# Editor / OS
+# Editor / OS 
 .DS_Store
 .idea/
 .vscode/
