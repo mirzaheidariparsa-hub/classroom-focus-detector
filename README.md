@@ -6,22 +6,6 @@
 
 </p>
 
-<p align="center">
-
-<img src="https://img.shields.io/github/stars/mirzaheidariparsa-hub/inverse-challenge.9?style=for-the-badge&color=yellow">
-<img src="https://img.shields.io/github/forks/mirzaheidariparsa-hub/inverse-challenge.9?style=for-the-badge">
-<img src="https://img.shields.io/badge/Python-3.12+-blue?style=for-the-badge&logo=python">
-<img src="https://img.shields.io/badge/PyTorch-Deep%20Learning-red?style=for-the-badge&logo=pytorch">
-
-</p>
-
-
----
-
-<p align="center">
-<img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExY2JjN2Q4OWQ2OGQ0ODk5Y2RjN2Y2Y2Q3YzQ5NzM5ZTkxZGMxM2U5NSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3oKIPEqDGUULpEU0aQ/giphy.gif" width="600">
-</p>
-
 
 # 🚀 Overview
 
