@@ -1,88 +1,180 @@
-# Classroom Focus Detector
+# 🎯 Classroom Focus Detector AI
 
-A privacy-first ML system that estimates **classroom-level engagement** from a camera stream — without identifying individual students.
+<p align="center">
 
-> **Anonymity by construction.** No face recognition. No identity storage. Frames are processed in-memory and zeroed after feature extraction. Only aggregate metrics are persisted.
+<img src="https://readme-typing-svg.herokuapp.com?font=JetBrains+Mono&size=32&duration=2500&pause=800&color=00F7FF&center=true&vCenter=true&width=900&lines=Classroom+Focus+Detector+AI;Computer+Vision+%7C+Deep+Learning;YOLO+%2B+MediaPipe+%2B+Transformer;Privacy-Preserving+AI+System">
 
----
+</p>
 
-## Project layout
+<p align="center">
 
-```
-inverse-challenge9-base/
-├── run.py                     # CLI entry point
-├── app/main.py                # CLI commands
-├── core/
-│   ├── config.py              # all settings
-│   ├── bootstrap.py           # logging + directory setup
-│   └── utils.py
-├── pipeline/focus_pipeline.py # main orchestrator
-├── modules/
-│   ├── ingestion/             # camera/video + frame sampling
-│   ├── detection/             # MediaPipe face/pose landmarks
-│   ├── tracking/              # session-only centroid tracker
-│   ├── features/              # gaze, head pose, posture, motion
-│   ├── prediction/            # engagement classifier
-│   ├── aggregation/           # classroom-level %
-│   ├── analysis/              # trend + change-point detection
-│   ├── privacy/               # frame zeroing + audit log
-│   └── export/                # JSON/CSV/HTML reports + charts
-├── training/                  # DAiSEE prepare / extract / train
-├── api/                       # FastAPI server + routes
-├── ui/dashboard.html          # web dashboard
-└── tests/
-```
+<img src="https://img.shields.io/github/stars/mirzaheidariparsa-hub/inverse-challenge.9?style=for-the-badge&color=yellow">
+<img src="https://img.shields.io/github/forks/mirzaheidariparsa-hub/inverse-challenge.9?style=for-the-badge">
+<img src="https://img.shields.io/badge/Python-3.12+-blue?style=for-the-badge&logo=python">
+<img src="https://img.shields.io/badge/PyTorch-Deep%20Learning-red?style=for-the-badge&logo=pytorch">
+
+</p>
+
 
 ---
 
-## Setup
+<p align="center">
+<img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExY2JjN2Q4OWQ2OGQ0ODk5Y2RjN2Y2Y2Q3YzQ5NzM5ZTkxZGMxM2U5NSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3oKIPEqDGUULpEU0aQ/giphy.gif" width="600">
+</p>
 
-```bash
-pip install -r requirements.txt
-```
 
----
+# 🚀 Overview
 
-## Usage
+**Classroom Focus Detector AI** is an advanced **Computer Vision + Deep Learning** system designed to analyze classroom activities anonymously and estimate student engagement levels in real time.
 
-```bash
-# Smoke test (no camera)
-python run.py demo
+The system understands classroom behavior using AI models while preserving privacy by avoiding identity recognition.
 
-# Live webcam / RTSP
-python run.py stream 0
-
-# Offline video + report
-python run.py offline video.avi --report data/output/report.json
-
-# API + dashboard
-python run.py serve
-
-# Verify DAiSEE dataset
-python run.py verify-dataset data/input/DAiSEE
-
-# Train (when ready)
-python run.py train data/input/DAiSEE --max-clips 500   # quick
-python run.py train data/input/DAiSEE                  # full dataset
-```
+> "Understand behavior, not identity."
 
 ---
 
-## Training later
+# ✨ Core Features
 
-Place DAiSEE under `data/input/DAiSEE/` (already gitignored). Feature cache goes to `data/cache/daisee_features/` so interrupted runs resume automatically.
-
-```bash
-python run.py train data/input/DAiSEE \
-  --max-frames 30 \
-  --fps 1.0 \
-  --out models/weights/engagement_gb.joblib
-```
-
-Without a trained model the system uses a transparent heuristic fallback.
+| Feature | AI Capability |
+|---|---|
+| 🚀 Focus Detection | Student attention estimation |
+| 👀 Head Direction | Looking direction analysis |
+| 😴 Sleep Detection | Drowsiness recognition |
+| 💬 Talking Detection | Activity classification |
+| ✍️ Writing Detection | Learning activity tracking |
+| 🙋 Hand Raising | Student interaction detection |
+| 📱 Phone Detection | Distraction monitoring |
+| 🎯 Tracking | Anonymous student tracking |
+| 📊 Analytics | Engagement scoring |
 
 ---
 
-## Configuration
+# 🧠 AI Architecture
+             🎥 Camera Input
 
-All tunables in `core/config.py`.
+                   │
+
+                   ▼
+
+          🎯 YOLO Detection Model
+
+                   │
+
+                   ▼
+
+      🧍 MediaPipe Pose + FaceMesh
+
+                   │
+
+                   ▼
+
+         🔄 ByteTrack Tracking
+
+                   │
+
+                   ▼
+
+        🧠 Temporal Transformer
+
+                   │
+
+                   ▼
+
+         📊 Engagement Prediction
+
+                   │
+
+                   ▼
+
+          🎯 Focus Score Output
+
+---
+
+# ⚙️ Technology Stack
+
+## 🧠 Artificial Intelligence
+
+- PyTorch
+- Transformer Networks
+- Deep Learning
+- Computer Vision
+
+
+## 👁 Computer Vision
+
+- OpenCV
+- YOLO
+- MediaPipe
+- Object Tracking
+
+
+## ⚡ Backend
+
+- FastAPI
+- REST API
+
+
+## 📊 Visualization
+
+- Matplotlib
+- Plotly
+
+---
+
+# 🔒 Privacy First AI
+
+Designed with responsible AI principles:
+
+---
+
+# 🏆 Competition Project
+
+Developed for:
+
+## 🥇 INNOVERSE USA AI Competition
+
+### Challenge 9 — Classroom Focus Detector
+
+---
+
+# 📈 Roadmap
+
+---
+
+# 📸 Demo
+
+Coming soon...
+
+
+---
+
+# 👨‍💻 Developer
+
+## Parsa Mirzaheidari
+
+**AI & Machine Learning Developer**
+
+Specialized in:
+
+- 🤖 Artificial Intelligence
+- 👁 Computer Vision
+- 🧠 Deep Learning
+- 🐍 Python Development
+
+---
+
+# ⭐ Support
+
+If you like this project:
+
+⭐ Star the repository  
+🍴 Fork the project  
+🚀 Follow the development journey
+
+---
+
+<p align="center">
+
+<b>Built with ❤️ and Artificial Intelligence</b>
+
+</p>
